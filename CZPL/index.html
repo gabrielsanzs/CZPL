@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Conversor de ZPL para Padrão</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    textarea { width: 100%; height: 150px; margin-bottom: 15px; font-family: monospace; }
+    button { padding: 10px 20px; cursor: pointer; background: #0078d7; color: white; border: none; border-radius: 5px; }
+    pre { background: #f4f4f4; padding: 10px; white-space: pre-wrap; word-wrap: break-word; }
+  </style>
+</head>
+<body>
+  <h2>Conversor de ZPL para Padrão</h2>
+
+  <label for="inputZpl">Cole o ZPL de entrada:</label>
+  <textarea id="inputZpl" placeholder="Cole aqui o ZPL que deseja converter..."></textarea>
+
+  <button onclick="gerarZPL()">Gerar ZPL no Padrão</button>
+
+  <h3>ZPL Gerado:</h3>
+  <pre id="outputZpl"></pre>
+
+  <script>
+    function gerarZPL() {
+      const input = document.getElementById("inputZpl").value;
+
+      const regexFD = /\^FD([\s\S]*?)\^FS/g;
+      let fields = [...input.matchAll(regexFD)].map(m => m[1].trim());
+
+      let barcode = fields.find(f => /^[A-Za-z0-9]+$/.test(f)) || "CODIGO";
+
+      let title = fields.find(f => f !== barcode && !/^SKU[: ]/i.test(f)) || "TITULO";
+
+      let sku = "SKU";
+      let skuField = fields.find(f => /^SKU[: ]/i.test(f));
+      if (skuField) {
+        let match = skuField.match(/SKU[: ]*(.*)/i);
+        if (match && match[1]) {
+          sku = match[1].trim();
+        }
+      }
+
+      const template = `^XA^CI28
+^LH0,0
+^FO45,15^BY2,,0^BCN,54,N,N^FD${barcode}^FS
+^FO105,75^A0N,20,25^FH^FD${barcode}^FS
+^FO105,76^A0N,20,25^FH^FD${barcode}^FS
+^FO40,115^A0N,18,18^FB300,2,2,L^FH^FD${title}^FS
+^FO40,153^A0N,18,18^FB300,1,0,L^FH^FD^FS
+^FO40,153^A0N,18,18^FB300,1,0,L^FH^FD^FS
+^FO40,172^A0N,18,18^FH^FDSKU: ${sku}^FS
+^CI28
+^LH0,0
+^FO390,15^BY2,,0^BCN,54,N,N^FD${barcode}^FS
+^FO435,75^A0N,20,25^FH^FD${barcode}^FS
+^FO435,76^A0N,20,25^FH^FD${barcode}^FS
+^FO380,115^A0N,18,18^FB300,2,2,L^FH^FD${title}^FS
+^FO380,153^A0N,18,18^FB300,1,0,L^FH^FD^FS
+^FO380,153^A0N,18,18^FB300,1,0,L^FH^FD^FS
+^FO380,172^A0N,18,18^FH^FDSKU: ${sku}^FS
+^XZ`;
+
+      document.getElementById("outputZpl").innerText = template;
+    }
+  </script>
+</body>
+</html>
